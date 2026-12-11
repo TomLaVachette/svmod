@@ -21,6 +21,8 @@ function SWEP:PrimaryAttack()
 
 	-- Already full health
 	local part = veh.SV_Data.Parts[index]
+	if not part or not part.GetHealth then return end
+
 	local maxHealth = part.Type == "engine" and veh:SV_GetMaxHealth() or 100
 	if maxHealth > 0 and part:GetHealth() >= maxHealth then return end
 

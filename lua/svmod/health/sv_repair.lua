@@ -51,9 +51,10 @@ function SVMOD.Metatable:SV_StartRepair(ply, partIndex)
 
 	local veh = self
 	local timerName = getTimerName(self, ply)
-	if timer.Exists(timerName) then
-		self:SV_StopRepair(ply)
+	if SVMOD:IsVehicle(ply.SV_RepairVehicle) then
+		ply.SV_RepairVehicle:SV_StopRepair(ply)
 	end
+	ply.SV_RepairVehicle = self
 
 	net.Start("SV_StartRepair")
 	net.WriteEntity(self)
@@ -69,6 +70,10 @@ function SVMOD.Metatable:SV_StartRepair(ply, partIndex)
 		end
 
 		if not SVMOD:IsVehicle(veh) then
+			if ply.SV_RepairVehicle == veh then
+				ply.SV_RepairVehicle = nil
+			end
+
 			net.Start("SV_StopRepair")
 			net.WriteEntity(ply)
 			net.SendPVS(ply:GetPos())
@@ -116,11 +121,8 @@ function SVMOD.Metatable:SV_StartRepair(ply, partIndex)
 			return
 		end
 
-		hook.Run("SV_PartHealthChanged", self, partIndex, oldHealth, currentHealth, ply)
-
-		if currentHealth >= maxHealth then
-			hook.Run("SV_PartRepaired", self, ply)
-			self:SV_StopRepair(ply)
+		if part.WheelID ~= nil then
+			self:SV_StopPunctureWheel(part.WheelID)
 		end
 
 		local phys = self:GetPhysicsObject()
@@ -128,8 +130,11 @@ function SVMOD.Metatable:SV_StartRepair(ply, partIndex)
 			phys:ApplyForceCenter(Vector(20000, 20000, 20000))
 		end
 
-		if part.WheelID ~= nil then
-			self:SV_StopPunctureWheel(part.WheelID)
+		hook.Run("SV_PartHealthChanged", self, partIndex, oldHealth, currentHealth, ply)
+
+		if currentHealth >= maxHealth then
+			hook.Run("SV_PartRepaired", self, ply)
+			self:SV_StopRepair(ply)
 		end
 	end)
 end
@@ -144,6 +149,9 @@ function SVMOD.Metatable:SV_StopRepair(ply)
 	if not timer.Exists(timerName) then return end
 
 	timer.Remove(timerName)
+	if ply.SV_RepairVehicle == self then
+		ply.SV_RepairVehicle = nil
+	end
 
 	net.Start("SV_StopRepair")
 	net.WriteEntity(ply)
