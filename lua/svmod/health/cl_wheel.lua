@@ -69,7 +69,7 @@ hook.Add("EntityNetworkedVarChanged", "SV_Wheel", function(veh, name, oldVal, ne
 		return
 	end
 
-	if math.abs(newVal - oldVal) >= 6 then
+	if not veh.SV_SyncingHealth and math.abs(newVal - oldVal) >= 6 then
 		if newVal < oldVal then
 			veh:StopSound("svmod/tire/composite.wav")
 			veh:EmitSound("svmod/tire/composite.wav", 75, 100, 0.5)

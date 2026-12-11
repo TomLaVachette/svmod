@@ -1,33 +1,37 @@
 function SVMOD.Metatable:SV_SetWheelFLHealth(value)
+	local veh = self:SV_GetDriverSeat()
 	value = math.Clamp(value, 0, 100)
-	self:SV_SetWheelPercent(0, value)
-	self:SetNW2Int("SV_WheelFLHealth", value)
-	self:SV_UpdateWheelSpeed()
+	veh:SV_SetWheelPercent(0, value)
+	veh:SetNW2Int("SV_WheelFLHealth", value)
+	veh:SV_UpdateWheelSpeed()
 end
 
 function SVMOD.Metatable:SV_SetWheelFRHealth(value)
+	local veh = self:SV_GetDriverSeat()
 	value = math.Clamp(value, 0, 100)
-	self:SV_SetWheelPercent(1, value)
-	self:SetNW2Int("SV_WheelFRHealth", value)
-	self:SV_UpdateWheelSpeed()
+	veh:SV_SetWheelPercent(1, value)
+	veh:SetNW2Int("SV_WheelFRHealth", value)
+	veh:SV_UpdateWheelSpeed()
 end
 
 function SVMOD.Metatable:SV_SetWheelRLHealth(value)
+	local veh = self:SV_GetDriverSeat()
 	value = math.Clamp(value, 0, 100)
-	self:SV_SetWheelPercent(2, value)
-	self:SetNW2Int("SV_WheelRLHealth", value)
-	self:SV_UpdateWheelSpeed()
+	veh:SV_SetWheelPercent(2, value)
+	veh:SetNW2Int("SV_WheelRLHealth", value)
+	veh:SV_UpdateWheelSpeed()
 end
 
 function SVMOD.Metatable:SV_SetWheelRRHealth(value)
+	local veh = self:SV_GetDriverSeat()
 	value = math.Clamp(value, 0, 100)
-	self:SV_SetWheelPercent(3, value)
-	self:SetNW2Int("SV_WheelRRHealth", value)
-	self:SV_UpdateWheelSpeed()
+	veh:SV_SetWheelPercent(3, value)
+	veh:SetNW2Int("SV_WheelRRHealth", value)
+	veh:SV_UpdateWheelSpeed()
 end
 
 function SVMOD.Metatable:SV_DealDamageToWheel(wheelID, value)
-	if value <= 0 then
+	if not wheelID or value <= 0 then
 		return
 	end
 
@@ -43,7 +47,7 @@ function SVMOD.Metatable:SV_DealDamageToWheel(wheelID, value)
 end
 
 function SVMOD.Metatable:SV_StartPunctureWheel(wheelID, delayToPuncture)
-	if delayToPuncture <= 0 then
+	if not wheelID or delayToPuncture <= 0 then
 		return
 	end
 
@@ -102,6 +106,10 @@ function SVMOD.Metatable:SV_StartPunctureWheel(wheelID, delayToPuncture)
 end
 
 function SVMOD.Metatable:SV_StopPunctureWheel(wheelID)
+	if not wheelID then
+		return
+	end
+
 	timer.Remove("SV_PunctureWheel_" .. self:EntIndex() .. "_" .. wheelID)
 
 	if wheelID == self.SV_WheelFrontLeftID then

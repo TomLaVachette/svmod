@@ -20,7 +20,11 @@ function SWEP:PrimaryAttack()
 	if not index then return end
 
 	-- Already full health
-	if veh.SV_Data.Parts[index]:GetHealth() == 100 then return end
+	local part = veh.SV_Data.Parts[index]
+	if not part or not part.GetHealth then return end
+
+	local maxHealth = part.Type == "engine" and veh:SV_GetMaxHealth() or 100
+	if maxHealth > 0 and part:GetHealth() >= maxHealth then return end
 
 	net.Start("SV_StartRepair")
 	net.WriteEntity(veh)
@@ -28,7 +32,7 @@ function SWEP:PrimaryAttack()
 	net.SendToServer()
 
 	hook.Add("Think", "SV_Wrench", function()
-		if not IsValid(self) then
+		if not IsValid(self) or not IsValid(self:GetOwner()) then
 			hook.Remove("Think", "SV_Wrench")
 		elseif not self:GetOwner():KeyDown(IN_ATTACK) then
 			net.Start("SV_StopRepair")
@@ -50,6 +54,10 @@ function SWEP:SecondaryAttack()
 	if veh:GetPos():DistToSqr(self:GetOwner():EyePos()) > 45000 then return end
 
 	SVMOD.VehicleRenderedParts = veh
+
+	net.Start("SV_SyncHealth")
+	net.WriteEntity(veh)
+	net.SendToServer()
 end
 
 function SWEP:Holster()
