@@ -18,4 +18,6 @@ net.Receive("SV_GetVehicleStates", function(_, ply)
 		net.WriteBool(true)
 		net.Send(ply)
 	end
+
+	veh:SV_SyncHealth(ply)
 end)

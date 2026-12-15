@@ -1,6 +1,38 @@
 -- @class SV_Vehicle
 -- @serverside
 
+util.AddNetworkString("SV_SyncHealth")
+
+function SVMOD.Metatable:SV_SyncHealth(ply)
+	local veh = self:SV_GetDriverSeat()
+	if not SVMOD:IsVehicle(veh) then return end
+
+	net.Start("SV_SyncHealth")
+	net.WriteEntity(veh)
+	net.WriteUInt(math.Clamp(math.floor(veh:SV_GetMaxHealth()), 0, 65535), 16)
+	net.WriteUInt(math.Clamp(math.floor(veh:SV_GetHealth()), 0, 65535), 16)
+	net.WriteUInt(math.Clamp(math.floor(veh:SV_GetWheelFLHealth()), 0, 100), 7)
+	net.WriteUInt(math.Clamp(math.floor(veh:SV_GetWheelFRHealth()), 0, 100), 7)
+	net.WriteUInt(math.Clamp(math.floor(veh:SV_GetWheelRLHealth()), 0, 100), 7)
+	net.WriteUInt(math.Clamp(math.floor(veh:SV_GetWheelRRHealth()), 0, 100), 7)
+	if IsValid(ply) then
+		net.Send(ply)
+	else
+		net.Broadcast()
+	end
+end
+
+net.Receive("SV_SyncHealth", function(_, ply)
+	local veh = net.ReadEntity()
+	if not SVMOD:IsVehicle(veh) then return end
+
+	if ply.SV_LastHealthSync and CurTime() - ply.SV_LastHealthSync < 0.2 then return end
+	if ply:EyePos():DistToSqr(veh:GetPos()) > 60000 then return end
+
+	ply.SV_LastHealthSync = CurTime()
+	veh:SV_SyncHealth(ply)
+end)
+
 hook.Add("SV_LoadVehicle", "SV_LoadVehicle_Health", function(veh)
 	veh:SV_SetMaxHealth(100)
 	veh:SV_SetHealth(100)
@@ -145,12 +177,18 @@ end
 
 -- Repairs a vehicle.
 function SVMOD.Metatable:SV_FullRepair()
-	self:SV_SetHealth(self:SV_GetMaxHealth())
-	self:SV_SetWheelFLHealth(100)
-	self:SV_SetWheelFRHealth(100)
-	self:SV_SetWheelRLHealth(100)
-	self:SV_SetWheelRRHealth(100)
-	self:StopParticles() -- to not wait ~5 seconds before it is done automatically
+	local veh = self:SV_GetDriverSeat()
+	if veh.SV_WheelFrontLeftID then veh:SV_StopPunctureWheel(veh.SV_WheelFrontLeftID) end
+	if veh.SV_WheelFrontRightID then veh:SV_StopPunctureWheel(veh.SV_WheelFrontRightID) end
+	if veh.SV_WheelRearLeftID then veh:SV_StopPunctureWheel(veh.SV_WheelRearLeftID) end
+	if veh.SV_WheelRearRightID then veh:SV_StopPunctureWheel(veh.SV_WheelRearRightID) end
+
+	veh:SV_SetHealth(veh:SV_GetMaxHealth())
+	veh:SV_SetWheelFLHealth(100)
+	veh:SV_SetWheelFRHealth(100)
+	veh:SV_SetWheelRLHealth(100)
+	veh:SV_SetWheelRRHealth(100)
+	veh:StopParticles() -- to not wait ~5 seconds before it is done automatically
 end
 
 hook.Add("SV_LoadVehicle", "SV_InitCrashDamageHook", function(veh)
